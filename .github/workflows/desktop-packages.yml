@@ -1,0 +1,142 @@
+name: Desktop Packages
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.get.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Read app version from mobile/pubspec.yaml
+        id: get
+        run: |
+          RAW=$(grep -E '^version:' mobile/pubspec.yaml | head -n1 | awk '{print $2}' | tr -d '\r')
+          VERSION="${RAW%%+*}"
+          echo "Detected version: $VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+  build-linux:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Linux build and packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            clang cmake ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev libstdc++-12-dev \
+            libsecret-1-dev libjsoncpp-dev \
+            libasound2-dev libpulse-dev \
+            dpkg rpm
+
+      - name: Set up Flutter
+        uses: ./.github/actions/setup-flutter
+
+      - name: Get dependencies
+        working-directory: mobile
+        run: flutter pub get
+
+      - name: Build Linux release
+        working-directory: mobile
+        run: flutter build linux --release
+
+      - name: Build .deb package (Ubuntu/Debian)
+        run: bash packaging/linux/build-deb.sh "${{ needs.version.outputs.version }}"
+
+      - name: Build .rpm package (Fedora)
+        run: bash packaging/linux/build-rpm.sh "${{ needs.version.outputs.version }}"
+
+      - name: Upload Ubuntu/Debian .deb artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-deb
+          path: dist/*.deb
+
+      - name: Upload Fedora .rpm artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-rpm
+          path: dist/*.rpm
+
+  build-windows:
+    needs: version
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Flutter
+        uses: ./.github/actions/setup-flutter
+
+      - name: Get dependencies
+        working-directory: mobile
+        run: flutter pub get
+
+      - name: Build Windows release
+        working-directory: mobile
+        run: flutter build windows --release
+
+      - name: Ensure Inno Setup is installed
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          if (-not (Test-Path $iscc)) {
+            throw "ISCC.exe not found after installation"
+          }
+          echo "ISCC_PATH=$iscc" >> $env:GITHUB_ENV
+
+      - name: Build Windows installer (.exe)
+        shell: pwsh
+        run: |
+          & "$env:ISCC_PATH" "/DMyAppVersion=${{ needs.version.outputs.version }}" "packaging\windows\anchor.iss"
+
+      - name: Upload Windows installer artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer
+          path: dist/*.exe
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [version, build-linux, build-windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Download all desktop artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Upload packages to GitHub Release
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" artifacts/* --clobber
+          else
+            gh release create "$TAG" artifacts/* \
+              --title "Anchor $TAG (Desktop)" \
+              --generate-notes
+          fi

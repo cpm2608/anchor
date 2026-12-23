@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Anchor
+GenericName=Notes
+Comment=Offline-first, self-hosted note-taking app
+Exec=/usr/bin/anchor %U
+Icon=anchor
+Terminal=false
+Categories=Office;Utility;TextEditor;
+StartupWMClass=anchor
