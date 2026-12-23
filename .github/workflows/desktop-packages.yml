@@ -75,7 +75,8 @@ jobs:
         run: |
           rm -rf packaging
           cp -a fork-packaging/packaging ./packaging
-          mkdir -p mobile/lib/core/update mobile/lib/features/auth/data mobile/lib/l10n
+          mkdir -p mobile/lib/core/storage mobile/lib/core/update mobile/lib/features/auth/data mobile/lib/l10n
+          cp -a fork-packaging/mobile/lib/core/storage/desktop_persistent_storage.dart mobile/lib/core/storage/desktop_persistent_storage.dart
           cp -a fork-packaging/mobile/lib/core/update/app_updater.dart mobile/lib/core/update/app_updater.dart
           cp -a fork-packaging/mobile/lib/features/auth/data/desktop_oidc.dart mobile/lib/features/auth/data/desktop_oidc.dart
           cp -a fork-packaging/mobile/lib/l10n/app_es.arb mobile/lib/l10n/app_es.arb
@@ -150,7 +151,8 @@ jobs:
         run: |
           if (Test-Path packaging) { Remove-Item -Recurse -Force packaging }
           Copy-Item -Recurse fork-packaging\packaging .\packaging
-          New-Item -ItemType Directory -Force -Path mobile\lib\core\update, mobile\lib\features\auth\data, mobile\lib\l10n | Out-Null
+          New-Item -ItemType Directory -Force -Path mobile\lib\core\storage, mobile\lib\core\update, mobile\lib\features\auth\data, mobile\lib\l10n | Out-Null
+          Copy-Item -Force fork-packaging\mobile\lib\core\storage\desktop_persistent_storage.dart mobile\lib\core\storage\desktop_persistent_storage.dart
           Copy-Item -Force fork-packaging\mobile\lib\core\update\app_updater.dart mobile\lib\core\update\app_updater.dart
           Copy-Item -Force fork-packaging\mobile\lib\features\auth\data\desktop_oidc.dart mobile\lib\features\auth\data\desktop_oidc.dart
           Copy-Item -Force fork-packaging\mobile\lib\l10n\app_es.arb mobile\lib\l10n\app_es.arb
@@ -219,8 +221,9 @@ jobs:
         run: |
           rm -rf packaging
           cp -a fork-packaging/packaging ./packaging
-          mkdir -p mobile/lib/core/update mobile/lib/features/auth/data mobile/lib/l10n
+          mkdir -p mobile/lib/core/storage mobile/lib/core/update mobile/lib/features/auth/data mobile/lib/l10n
           mkdir -p mobile/android/app/src/main/kotlin/com/zhfahim/anchor mobile/android/app/src/main/res/xml
+          cp -a fork-packaging/mobile/lib/core/storage/desktop_persistent_storage.dart mobile/lib/core/storage/desktop_persistent_storage.dart
           cp -a fork-packaging/mobile/lib/core/update/app_updater.dart mobile/lib/core/update/app_updater.dart
           cp -a fork-packaging/mobile/lib/features/auth/data/desktop_oidc.dart mobile/lib/features/auth/data/desktop_oidc.dart
           cp -a fork-packaging/mobile/lib/l10n/app_es.arb mobile/lib/l10n/app_es.arb

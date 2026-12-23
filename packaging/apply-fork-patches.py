@@ -317,10 +317,56 @@ def patch_android_locales() -> None:
         print("[locales_config.xml] added es")
 
 
+def patch_secure_storage() -> None:
+    provider = ROOT / "mobile/lib/core/storage/secure_storage_provider.dart"
+    if provider.exists():
+        src = provider.read_text(encoding="utf-8")
+        if "desktop_persistent_storage.dart" not in src:
+            src = "import 'desktop_persistent_storage.dart';\n" + src
+            src = src.replace(
+                "const FlutterSecureStorage()",
+                "createAppSecureStorage()",
+            )
+            provider.write_text(src, encoding="utf-8")
+            print("[secure_storage_provider.dart] patched")
+
+    bootstrap = ROOT / "mobile/lib/app/bootstrap.dart"
+    if bootstrap.exists():
+        src = bootstrap.read_text(encoding="utf-8")
+        if "desktop_persistent_storage.dart" not in src:
+            src = "import '../core/storage/desktop_persistent_storage.dart';\n" + src
+            src = src.replace(
+                "FlutterSecureStorage storage = const FlutterSecureStorage(),",
+                "FlutterSecureStorage? storage,",
+                1,
+            )
+            src = src.replace(
+                "WidgetsFlutterBinding.ensureInitialized();",
+                "final store = storage ?? createAppSecureStorage();\n  WidgetsFlutterBinding.ensureInitialized();",
+                1,
+            )
+            # Replace storage parameter usages inside initializeApp with store
+            m = src.find("Future<AppBootstrap> initializeApp(")
+            if m != -1:
+                head = src[:m]
+                tail = src[m:]
+                # Only replace standalone `storage` after `final store = storage ?? ...`
+                marker = "final store = storage ?? createAppSecureStorage();"
+                mi = tail.find(marker)
+                if mi != -1:
+                    before = tail[: mi + len(marker)]
+                    after = tail[mi + len(marker) :]
+                    after = re.sub(r"\bstorage\b", "store", after)
+                    src = head + before + after
+            bootstrap.write_text(src, encoding="utf-8")
+            print("[bootstrap.dart] patched")
+
+
 def main() -> None:
     patch_auth_repository()
     patch_main_dart()
     patch_l10n_dart()
+    patch_secure_storage()
     patch_android_manifest()
     patch_android_main_activity()
     patch_android_gradle()
