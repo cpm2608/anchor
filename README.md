@@ -1,3 +1,15 @@
+> [!IMPORTANT]
+> **Este repositorio es únicamente un fork de [`ZhFahim/anchor`](https://github.com/ZhFahim/anchor) creado exclusivamente con el objetivo de generar de forma automática los empaquetados de escritorio para Windows y Linux.**
+>
+> - **Windows (x64):** instalador `.exe` (Inno Setup)
+> - **Linux — Ubuntu / Debian:** paquete `.deb`
+> - **Linux — Fedora:** paquete `.rpm`
+>
+> Los instaladores se publican automáticamente en la sección de [Releases](https://github.com/cpm2608/anchor/releases) para cada nueva versión del repositorio original.
+> Para reportar errores, sugerir funciones o contribuir al código fuente de Anchor, por favor visita el repositorio original: [`ZhFahim/anchor`](https://github.com/ZhFahim/anchor).
+
+---
+
 <div align="center">
 
 <img src="https://raw.githubusercontent.com/zhfahim/anchor/main/web/public/icons/anchor_icon.png" alt="Anchor" width="120" height="120">
