@@ -8,7 +8,6 @@ import 'package:dio/dio.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../domain/auth_failure.dart';
-import '../domain/oidc_endpoints.dart';
 
 class DesktopOidcResult {
   const DesktopOidcResult({
@@ -44,11 +43,13 @@ class DesktopOidc {
     required String clientId,
     required String redirectUri,
     required String issuerUrl,
-    OidcEndpoints? endpoints,
+    String? authorizationEndpoint,
     List<String> scopes = const ['openid', 'email', 'profile'],
   }) async {
-    final authEndpoint = endpoints?.authorizationEndpoint ??
-        await _discoverAuthorizationEndpoint(issuerUrl);
+    final authEndpoint = (authorizationEndpoint != null &&
+            authorizationEndpoint.isNotEmpty)
+        ? authorizationEndpoint
+        : await _discoverAuthorizationEndpoint(issuerUrl);
 
     final codeVerifier = _randomUrlSafe(64);
     final codeChallenge = _base64UrlNoPad(_sha256(utf8.encode(codeVerifier)));

@@ -76,10 +76,10 @@ jobs:
           rm -rf packaging
           cp -a fork-packaging/packaging ./packaging
           cp -a fork-packaging/mobile/lib/features/auth/data/desktop_oidc.dart mobile/lib/features/auth/data/desktop_oidc.dart
-          cp -a fork-packaging/mobile/lib/features/auth/data/repository/auth_repository.dart mobile/lib/features/auth/data/repository/auth_repository.dart
           cp -a fork-packaging/mobile/linux/runner/main.cc mobile/linux/runner/main.cc
           cp -a fork-packaging/mobile/windows/runner/main.cpp mobile/windows/runner/main.cpp
           rm -rf fork-packaging
+          python3 packaging/apply-desktop-oidc.py
 
       - name: Install Linux build and packaging dependencies
         run: |
@@ -146,10 +146,10 @@ jobs:
           if (Test-Path packaging) { Remove-Item -Recurse -Force packaging }
           Copy-Item -Recurse fork-packaging\packaging .\packaging
           Copy-Item -Force fork-packaging\mobile\lib\features\auth\data\desktop_oidc.dart mobile\lib\features\auth\data\desktop_oidc.dart
-          Copy-Item -Force fork-packaging\mobile\lib\features\auth\data\repository\auth_repository.dart mobile\lib\features\auth\data\repository\auth_repository.dart
           Copy-Item -Force fork-packaging\mobile\linux\runner\main.cc mobile\linux\runner\main.cc
           Copy-Item -Force fork-packaging\mobile\windows\runner\main.cpp mobile\windows\runner\main.cpp
           Remove-Item -Recurse -Force fork-packaging
+          python packaging\apply-desktop-oidc.py
 
       - name: Set up Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
