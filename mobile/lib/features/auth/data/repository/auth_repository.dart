@@ -10,6 +10,7 @@ import '../../../../core/storage/storage_keys.dart';
 import '../../domain/auth_failure.dart';
 import '../../domain/provider_sign_out.dart';
 import '../../domain/user.dart';
+import '../desktop_oidc.dart';
 import '../remote/auth_service.dart';
 
 part 'auth_repository.g.dart';
@@ -185,6 +186,25 @@ class AuthRepository {
       throw const ProviderNotSetUpFailure();
     }
 
+    if (Platform.isLinux || Platform.isWindows) {
+      final endpoints = await _authService.getOidcEndpoints();
+      final result = await DesktopOidc.authorize(
+        clientId: clientId,
+        redirectUri: _oidcRedirectUri,
+        issuerUrl: issuerUrl,
+        endpoints: endpoints,
+      );
+      if (result == null) return null;
+      final session = await _authService.exchangeOidcMobileCode(
+        result.code,
+        result.codeVerifier,
+        nonce: result.nonce,
+        iss: result.iss,
+      );
+      if (session == null) throw const ProviderSignInFailure();
+      return saveSession(session);
+    }
+
     final provider = await _providerFor(issuerUrl);
     final AuthorizationResponse result;
     try {
@@ -246,6 +266,7 @@ class AuthRepository {
 
   /// Signs out of the provider in its browser page. Never throws.
   Future<void> endProviderSession(ProviderSignOut signOut) async {
+    if (Platform.isLinux || Platform.isWindows) return;
     try {
       final endpoints = await _authService.getOidcEndpoints();
       final endSessionEndpoint = endpoints?.endSessionEndpoint;

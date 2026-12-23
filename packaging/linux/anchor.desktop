@@ -7,4 +7,5 @@ Exec=/usr/bin/anchor %U
 Icon=anchor
 Terminal=false
 Categories=Office;Utility;TextEditor;
+MimeType=x-scheme-handler/anchor;
 StartupWMClass=anchor

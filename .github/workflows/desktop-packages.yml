@@ -71,10 +71,14 @@ jobs:
           repository: ${{ inputs.upstream_tag != '' && 'ZhFahim/anchor' || github.repository }}
           ref: ${{ inputs.upstream_tag != '' && inputs.upstream_tag || github.ref }}
 
-      - name: Overlay fork packaging files
+      - name: Overlay fork packaging and desktop OIDC files
         run: |
           rm -rf packaging
           cp -a fork-packaging/packaging ./packaging
+          cp -a fork-packaging/mobile/lib/features/auth/data/desktop_oidc.dart mobile/lib/features/auth/data/desktop_oidc.dart
+          cp -a fork-packaging/mobile/lib/features/auth/data/repository/auth_repository.dart mobile/lib/features/auth/data/repository/auth_repository.dart
+          cp -a fork-packaging/mobile/linux/runner/main.cc mobile/linux/runner/main.cc
+          cp -a fork-packaging/mobile/windows/runner/main.cpp mobile/windows/runner/main.cpp
           rm -rf fork-packaging
 
       - name: Install Linux build and packaging dependencies
@@ -132,11 +136,15 @@ jobs:
           repository: ${{ inputs.upstream_tag != '' && 'ZhFahim/anchor' || github.repository }}
           ref: ${{ inputs.upstream_tag != '' && inputs.upstream_tag || github.ref }}
 
-      - name: Overlay fork packaging files
+      - name: Overlay fork packaging and desktop OIDC files
         shell: pwsh
         run: |
           if (Test-Path packaging) { Remove-Item -Recurse -Force packaging }
           Copy-Item -Recurse fork-packaging\packaging .\packaging
+          Copy-Item -Force fork-packaging\mobile\lib\features\auth\data\desktop_oidc.dart mobile\lib\features\auth\data\desktop_oidc.dart
+          Copy-Item -Force fork-packaging\mobile\lib\features\auth\data\repository\auth_repository.dart mobile\lib\features\auth\data\repository\auth_repository.dart
+          Copy-Item -Force fork-packaging\mobile\linux\runner\main.cc mobile\linux\runner\main.cc
+          Copy-Item -Force fork-packaging\mobile\windows\runner\main.cpp mobile\windows\runner\main.cpp
           Remove-Item -Recurse -Force fork-packaging
 
       - name: Set up Flutter
