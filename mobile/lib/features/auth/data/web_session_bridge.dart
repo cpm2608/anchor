@@ -149,7 +149,7 @@ class _WebLoginHostState extends State<WebLoginHost> {
     _error = null;
     _busy = false;
     _copied = false;
-    WebLoginBridge._request.value = null;
+    WebSessionBridge._request.value = null;
     if (!req.completer.isCompleted) {
       req.completer.complete(result);
     }
@@ -180,7 +180,7 @@ class _WebLoginHostState extends State<WebLoginHost> {
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<_WebLoginRequest?>(
-      valueListenable: WebLoginBridge._request,
+      valueListenable: WebSessionBridge._request,
       builder: (context, req, _) {
         if (req == null) return const SizedBox.shrink();
         final theme = Theme.of(context);
