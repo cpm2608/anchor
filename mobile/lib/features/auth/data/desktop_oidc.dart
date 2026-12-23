@@ -33,6 +33,24 @@ class DesktopOidc {
   static const _pollInterval = Duration(milliseconds: 250);
   static const _channel = MethodChannel('com.zhfahim.anchor/fork_bridge');
 
+  static bool isGoogleEndpoint(String? url) {
+    if (url == null || url.isEmpty) return false;
+    final host = Uri.tryParse(url)?.host.toLowerCase() ?? '';
+    return host == 'google.com' ||
+        host.endsWith('.google.com') ||
+        host.contains('accounts.google');
+  }
+
+  static Future<String> resolveAuthorizationEndpoint({
+    required String issuerUrl,
+    String? authorizationEndpoint,
+  }) async {
+    if (authorizationEndpoint != null && authorizationEndpoint.isNotEmpty) {
+      return authorizationEndpoint;
+    }
+    return _discoverAuthorizationEndpoint(issuerUrl);
+  }
+
   static File _callbackFile() {
     final sep = Platform.pathSeparator;
     final dir = Directory.systemTemp.path;
