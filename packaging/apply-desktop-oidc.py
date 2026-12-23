@@ -19,6 +19,7 @@ if "DesktopOidc.authorize" in src:
 service_src = AUTH_SERVICE.read_text(encoding="utf-8") if AUTH_SERVICE.exists() else ""
 has_endpoints = "getOidcEndpoints(" in service_src
 has_mobile_code = "exchangeOidcMobileCode(" in service_src
+save_fn = "saveSession" if "Future<User> saveSession(" in src else "_saveSession"
 
 # 1. Ensure dart:io and desktop_oidc.dart imports exist.
 if "import 'dart:io';" not in src:
@@ -46,8 +47,8 @@ if has_mobile_code:
         "        nonce: result.nonce,\n"
         "        iss: result.iss,\n"
         "      );\n"
-        "      if (session == null) throw const ProviderSignInFailure();\n"
-        "      return saveSession(session);\n"
+        f"      if (session == null) throw const ProviderSignInFailure();\n"
+        f"      return {save_fn}(session);\n"
     )
 else:
     exchange_block = (
@@ -69,7 +70,7 @@ else:
         "      );\n"
         "      final accessToken = (tokRes.data as Map)['access_token'] as String?;\n"
         "      if (accessToken == null || accessToken.isEmpty) return null;\n"
-        "      return saveSession(await _authService.exchangeOidcMobileToken(accessToken));\n"
+        f"      return {save_fn}(await _authService.exchangeOidcMobileToken(accessToken));\n"
     )
 
 desktop_snippet = (
@@ -90,14 +91,19 @@ desktop_snippet = (
 if not has_mobile_code and "import 'package:dio/dio.dart';" not in src:
     src = "import 'package:dio/dio.dart';\n" + src
 
-# Insert right before FlutterAppAuth().authorize( (or _providerFor(issuerUrl)).
-m = re.search(r"^[ \t]*final provider = await _providerFor\(", src, re.MULTILINE)
-if not m:
-    m = re.search(r"^[ \t]*final AuthorizationResponse result;", src, re.MULTILINE)
-if not m:
-    m = re.search(r"^[ \t]*result = await FlutterAppAuth\(\)\.authorize\(", src, re.MULTILINE)
-if not m:
-    m = re.search(r"^[ \t]*final result = await FlutterAppAuth\(\)\.authorize", src, re.MULTILINE)
+# Insert right before FlutterAppAuth request creation.
+m = None
+for pattern in (
+    r"^[ \t]*final provider = await _providerFor\(",
+    r"^[ \t]*final request = AuthorizationTokenRequest\(",
+    r"^[ \t]*final AuthorizationResponse result;",
+    r"^[ \t]*final AuthorizationTokenResponse result;",
+    r"^[ \t]*result = await FlutterAppAuth\(\)\.authorize",
+    r"^[ \t]*final result = await FlutterAppAuth\(\)\.authorize",
+):
+    m = re.search(pattern, src, re.MULTILINE)
+    if m:
+        break
 if not m:
     print("Error: could not locate FlutterAppAuth authorize call in auth_repository.dart", file=sys.stderr)
     sys.exit(1)
