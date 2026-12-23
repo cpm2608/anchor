@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../domain/auth_failure.dart';
@@ -23,22 +23,25 @@ class DesktopOidcResult {
   final String? iss;
 }
 
+/// External-browser OIDC + PKCE (S256) flow for Linux, Windows, and Android.
 class DesktopOidc {
   const DesktopOidc._();
 
   static const _callbackFileName = 'anchor_oidc_callback.url';
   static const _timeout = Duration(minutes: 5);
   static const _pollInterval = Duration(milliseconds: 250);
+  static const _channel = MethodChannel('com.zhfahim.anchor/fork_bridge');
 
   static File _callbackFile() {
     final sep = Platform.pathSeparator;
     final dir = Directory.systemTemp.path;
-    return File(dir.endsWith(sep) ? '$dir$_callbackFileName' : '$dir$sep$_callbackFileName');
+    return File(
+      dir.endsWith(sep) ? '$dir$_callbackFileName' : '$dir$sep$_callbackFileName',
+    );
   }
 
-  /// Opens the system browser for OIDC login and waits for the OS to hand
-  /// back the `anchor://oidc/callback?...` URI via the callback file.
-  /// Returns `null` if the user cancels or the login times out.
+  /// Opens the user's default external browser for OIDC login and waits for
+  /// `anchor://oidc/callback?...` to be handed back by the OS.
   static Future<DesktopOidcResult?> authorize({
     required String clientId,
     required String redirectUri,
@@ -70,12 +73,16 @@ class DesktopOidc {
     };
     final authUri = baseUri.replace(queryParameters: params);
 
-    final file = _callbackFile();
-    if (await file.exists()) {
-      try {
-        await file.delete();
-      } on FileSystemException {
-        // Ignore stale file removal errors.
+    if (Platform.isAndroid) {
+      await _channel.invokeMethod<void>('clearOidcCallback');
+    } else {
+      final file = _callbackFile();
+      if (await file.exists()) {
+        try {
+          await file.delete();
+        } on FileSystemException {
+          // Ignore stale file removal errors.
+        }
       }
     }
 
@@ -84,28 +91,34 @@ class DesktopOidc {
       mode: LaunchMode.externalApplication,
     );
     if (!launched) {
-      throw const ProviderSignInFailure('Could not open the system browser.');
+      throw const ProviderSignInFailure('No se pudo abrir el navegador externo.');
     }
 
     final deadline = DateTime.now().add(_timeout);
     while (DateTime.now().isBefore(deadline)) {
-      if (await file.exists()) {
-        String raw;
+      String? raw;
+      if (Platform.isAndroid) {
         try {
-          raw = (await file.readAsString()).trim();
-          await file.delete();
-        } on FileSystemException {
-          await Future<void>.delayed(_pollInterval);
-          continue;
+          raw = await _channel.invokeMethod<String>('takeOidcCallback');
+        } catch (_) {
+          raw = null;
         }
-        if (raw.isEmpty) {
-          await Future<void>.delayed(_pollInterval);
-          continue;
+      } else {
+        final file = _callbackFile();
+        if (await file.exists()) {
+          try {
+            raw = (await file.readAsString()).trim();
+            await file.delete();
+          } on FileSystemException {
+            raw = null;
+          }
         }
+      }
 
-        final callback = Uri.tryParse(raw);
+      if (raw != null && raw.isNotEmpty) {
+        final callback = Uri.tryParse(raw.trim());
         if (callback == null) {
-          throw const ProviderSignInFailure('Invalid login callback.');
+          throw const ProviderSignInFailure('Respuesta de inicio de sesión inválida.');
         }
         final error = callback.queryParameters['error'];
         if (error != null && error.isNotEmpty) {
@@ -117,7 +130,7 @@ class DesktopOidc {
         }
         final returnedState = callback.queryParameters['state'];
         if (returnedState != state) {
-          throw const ProviderSignInFailure('Login state mismatch.');
+          throw const ProviderSignInFailure('Estado de autenticación inválido.');
         }
         final code = callback.queryParameters['code'];
         if (code == null || code.isEmpty) return null;
@@ -130,6 +143,7 @@ class DesktopOidc {
           iss: iss != null && iss.isNotEmpty ? iss : null,
         );
       }
+
       await Future<void>.delayed(_pollInterval);
     }
     return null;

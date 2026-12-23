@@ -1,4 +1,4 @@
-name: Desktop Packages
+name: Desktop & Android Packages
 
 on:
   workflow_dispatch:
@@ -66,20 +66,23 @@ jobs:
           repository: ${{ inputs.upstream_tag != '' && 'ZhFahim/anchor' || github.repository }}
           ref: ${{ inputs.upstream_tag != '' && inputs.upstream_tag || github.ref }}
 
-      - name: Checkout packaging files from fork
+      - name: Checkout fork overlay files
         uses: actions/checkout@v7
         with:
           path: fork-packaging
 
-      - name: Overlay fork packaging and desktop OIDC files
+      - name: Overlay fork files and apply patches
         run: |
           rm -rf packaging
           cp -a fork-packaging/packaging ./packaging
+          mkdir -p mobile/lib/core/update mobile/lib/features/auth/data mobile/lib/l10n
+          cp -a fork-packaging/mobile/lib/core/update/app_updater.dart mobile/lib/core/update/app_updater.dart
           cp -a fork-packaging/mobile/lib/features/auth/data/desktop_oidc.dart mobile/lib/features/auth/data/desktop_oidc.dart
+          cp -a fork-packaging/mobile/lib/l10n/app_es.arb mobile/lib/l10n/app_es.arb
           cp -a fork-packaging/mobile/linux/runner/main.cc mobile/linux/runner/main.cc
           cp -a fork-packaging/mobile/windows/runner/main.cpp mobile/windows/runner/main.cpp
           rm -rf fork-packaging
-          python3 packaging/apply-desktop-oidc.py
+          python3 packaging/apply-fork-patches.py
 
       - name: Install Linux build and packaging dependencies
         run: |
@@ -98,9 +101,11 @@ jobs:
           flutter-version: 3.50.1
           cache: true
 
-      - name: Get dependencies
+      - name: Get dependencies & generate localizations
         working-directory: mobile
-        run: flutter pub get
+        run: |
+          flutter pub get
+          flutter gen-l10n
 
       - name: Build Linux release
         working-directory: mobile
@@ -135,21 +140,24 @@ jobs:
           repository: ${{ inputs.upstream_tag != '' && 'ZhFahim/anchor' || github.repository }}
           ref: ${{ inputs.upstream_tag != '' && inputs.upstream_tag || github.ref }}
 
-      - name: Checkout packaging files from fork
+      - name: Checkout fork overlay files
         uses: actions/checkout@v7
         with:
           path: fork-packaging
 
-      - name: Overlay fork packaging and desktop OIDC files
+      - name: Overlay fork files and apply patches
         shell: pwsh
         run: |
           if (Test-Path packaging) { Remove-Item -Recurse -Force packaging }
           Copy-Item -Recurse fork-packaging\packaging .\packaging
+          New-Item -ItemType Directory -Force -Path mobile\lib\core\update, mobile\lib\features\auth\data, mobile\lib\l10n | Out-Null
+          Copy-Item -Force fork-packaging\mobile\lib\core\update\app_updater.dart mobile\lib\core\update\app_updater.dart
           Copy-Item -Force fork-packaging\mobile\lib\features\auth\data\desktop_oidc.dart mobile\lib\features\auth\data\desktop_oidc.dart
+          Copy-Item -Force fork-packaging\mobile\lib\l10n\app_es.arb mobile\lib\l10n\app_es.arb
           Copy-Item -Force fork-packaging\mobile\linux\runner\main.cc mobile\linux\runner\main.cc
           Copy-Item -Force fork-packaging\mobile\windows\runner\main.cpp mobile\windows\runner\main.cpp
           Remove-Item -Recurse -Force fork-packaging
-          python packaging\apply-desktop-oidc.py
+          python packaging\apply-fork-patches.py
 
       - name: Set up Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
@@ -158,9 +166,11 @@ jobs:
           flutter-version: 3.50.1
           cache: true
 
-      - name: Get dependencies
+      - name: Get dependencies & generate localizations
         working-directory: mobile
-        run: flutter pub get
+        run: |
+          flutter pub get
+          flutter gen-l10n
 
       - name: Build Windows release
         working-directory: mobile
@@ -189,9 +199,96 @@ jobs:
           name: windows-installer
           path: dist/*.exe
 
+  build-android:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source to build
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.upstream_tag != '' && 'ZhFahim/anchor' || github.repository }}
+          ref: ${{ inputs.upstream_tag != '' && inputs.upstream_tag || github.ref }}
+
+      - name: Checkout fork overlay files
+        uses: actions/checkout@v7
+        with:
+          path: fork-packaging
+
+      - name: Overlay fork files and apply patches
+        run: |
+          rm -rf packaging
+          cp -a fork-packaging/packaging ./packaging
+          mkdir -p mobile/lib/core/update mobile/lib/features/auth/data mobile/lib/l10n
+          mkdir -p mobile/android/app/src/main/kotlin/com/zhfahim/anchor mobile/android/app/src/main/res/xml
+          cp -a fork-packaging/mobile/lib/core/update/app_updater.dart mobile/lib/core/update/app_updater.dart
+          cp -a fork-packaging/mobile/lib/features/auth/data/desktop_oidc.dart mobile/lib/features/auth/data/desktop_oidc.dart
+          cp -a fork-packaging/mobile/lib/l10n/app_es.arb mobile/lib/l10n/app_es.arb
+          cp -a fork-packaging/mobile/android/app/src/main/kotlin/com/zhfahim/anchor/ForkBridgePlugin.kt mobile/android/app/src/main/kotlin/com/zhfahim/anchor/ForkBridgePlugin.kt
+          cp -a fork-packaging/mobile/android/app/src/main/res/xml/file_paths.xml mobile/android/app/src/main/res/xml/file_paths.xml
+          rm -rf fork-packaging
+          python3 packaging/apply-fork-patches.py
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Get dependencies & generate localizations
+        working-directory: mobile
+        run: |
+          flutter pub get
+          flutter gen-l10n
+
+      - name: Configure optional release keystore
+        working-directory: mobile
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PASS" ] && [ -n "$KEY_PASS" ] && [ -n "$KEY_ALIAS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/app/upload-keystore.jks
+            cat > android/key.properties <<EOF
+          storePassword=$STORE_PASS
+          keyPassword=$KEY_PASS
+          keyAlias=$KEY_ALIAS
+          storeFile=./upload-keystore.jks
+          EOF
+            echo "Using configured release keystore."
+          else
+            echo "No ANDROID_KEYSTORE_BASE64 secret configured; falling back to debug signing."
+          fi
+
+      - name: Build Android universal APK
+        working-directory: mobile
+        run: flutter build apk --release
+
+      - name: Rename APK
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          mkdir -p dist
+          cp mobile/build/app/outputs/flutter-apk/app-release.apk "dist/anchor-$VERSION.apk"
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-apk
+          path: dist/*.apk
+
   release:
     if: needs.version.outputs.release_tag != ''
-    needs: [version, build-linux, build-windows]
+    needs: [version, build-linux, build-windows, build-android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -199,7 +296,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ needs.version.outputs.release_tag }}
     steps:
-      - name: Download all desktop artifacts
+      - name: Download all artifacts
         uses: actions/download-artifact@v8
         with:
           path: artifacts
@@ -212,6 +309,6 @@ jobs:
           else
             gh release create "$TAG" artifacts/* \
               --repo "$GITHUB_REPOSITORY" \
-              --title "Anchor $TAG (Desktop)" \
-              --notes "Automated desktop builds for upstream [ZhFahim/anchor $TAG](https://github.com/ZhFahim/anchor/releases/tag/$TAG): Windows installer (.exe), Ubuntu/Debian (.deb), and Fedora (.rpm)."
+              --title "Anchor $TAG (Español - Desktop y Android)" \
+              --notes "Compilación automática de [ZhFahim/anchor $TAG](https://github.com/ZhFahim/anchor/releases/tag/$TAG) en español, con inicio de sesión de Google/OIDC en navegador externo y actualizaciones integradas desde este repositorio: Windows (`.exe`), Ubuntu/Debian (`.deb`), Fedora (`.rpm`) y Android (`.apk`)."
           fi

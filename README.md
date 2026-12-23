@@ -1,9 +1,10 @@
 > [!IMPORTANT]
-> **Este repositorio es únicamente un fork de [`ZhFahim/anchor`](https://github.com/ZhFahim/anchor) creado exclusivamente con el objetivo de generar de forma automática los empaquetados de escritorio para Windows y Linux.**
+> **Este repositorio es únicamente un fork de [`ZhFahim/anchor`](https://github.com/ZhFahim/anchor) creado exclusivamente para generar de forma automática los empaquetados en español para Windows, Linux y Android, con inicio de sesión de Google/OIDC en navegador externo y actualizaciones integradas desde este repositorio.**
 >
 > - **Windows (x64):** instalador `.exe` (Inno Setup)
 > - **Linux — Ubuntu / Debian:** paquete `.deb`
 > - **Linux — Fedora:** paquete `.rpm`
+> - **Android:** paquete `.apk`
 >
 > Los instaladores se publican automáticamente en la sección de [Releases](https://github.com/cpm2608/anchor/releases) para cada nueva versión del repositorio original.
 > Para reportar errores, sugerir funciones o contribuir al código fuente de Anchor, por favor visita el repositorio original: [`ZhFahim/anchor`](https://github.com/ZhFahim/anchor).
