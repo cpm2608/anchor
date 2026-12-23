@@ -78,7 +78,6 @@ jobs:
           mkdir -p mobile/lib/core/update mobile/lib/features/auth/data mobile/lib/l10n
           cp -a fork-packaging/mobile/lib/core/update/app_updater.dart mobile/lib/core/update/app_updater.dart
           cp -a fork-packaging/mobile/lib/features/auth/data/desktop_oidc.dart mobile/lib/features/auth/data/desktop_oidc.dart
-          cp -a fork-packaging/mobile/lib/features/auth/data/web_session_bridge.dart mobile/lib/features/auth/data/web_session_bridge.dart
           cp -a fork-packaging/mobile/lib/l10n/app_es.arb mobile/lib/l10n/app_es.arb
           cp -a fork-packaging/mobile/linux/runner/main.cc mobile/linux/runner/main.cc
           cp -a fork-packaging/mobile/windows/runner/main.cpp mobile/windows/runner/main.cpp
@@ -154,7 +153,6 @@ jobs:
           New-Item -ItemType Directory -Force -Path mobile\lib\core\update, mobile\lib\features\auth\data, mobile\lib\l10n | Out-Null
           Copy-Item -Force fork-packaging\mobile\lib\core\update\app_updater.dart mobile\lib\core\update\app_updater.dart
           Copy-Item -Force fork-packaging\mobile\lib\features\auth\data\desktop_oidc.dart mobile\lib\features\auth\data\desktop_oidc.dart
-          Copy-Item -Force fork-packaging\mobile\lib\features\auth\data\web_session_bridge.dart mobile\lib\features\auth\data\web_session_bridge.dart
           Copy-Item -Force fork-packaging\mobile\lib\l10n\app_es.arb mobile\lib\l10n\app_es.arb
           Copy-Item -Force fork-packaging\mobile\linux\runner\main.cc mobile\linux\runner\main.cc
           Copy-Item -Force fork-packaging\mobile\windows\runner\main.cpp mobile\windows\runner\main.cpp
@@ -225,7 +223,6 @@ jobs:
           mkdir -p mobile/android/app/src/main/kotlin/com/zhfahim/anchor mobile/android/app/src/main/res/xml
           cp -a fork-packaging/mobile/lib/core/update/app_updater.dart mobile/lib/core/update/app_updater.dart
           cp -a fork-packaging/mobile/lib/features/auth/data/desktop_oidc.dart mobile/lib/features/auth/data/desktop_oidc.dart
-          cp -a fork-packaging/mobile/lib/features/auth/data/web_session_bridge.dart mobile/lib/features/auth/data/web_session_bridge.dart
           cp -a fork-packaging/mobile/lib/l10n/app_es.arb mobile/lib/l10n/app_es.arb
           cp -a fork-packaging/mobile/android/app/src/main/kotlin/com/zhfahim/anchor/ForkBridgePlugin.kt mobile/android/app/src/main/kotlin/com/zhfahim/anchor/ForkBridgePlugin.kt
           cp -a fork-packaging/mobile/android/app/src/main/res/xml/file_paths.xml mobile/android/app/src/main/res/xml/file_paths.xml

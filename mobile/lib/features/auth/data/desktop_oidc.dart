@@ -51,6 +51,105 @@ class DesktopOidc {
     return _discoverAuthorizationEndpoint(issuerUrl);
   }
 
+  /// True 1-click Google login via the server's own web OIDC endpoint
+  /// (`/api/auth/oidc/initiate?redirect=/app-callback`).
+  /// Expects the reverse proxy (e.g. Pangolin/Traefik) to redirect
+  /// `/login?code=...&redirect=/app-callback` to `anchor://oidc/callback?code=...`.
+  static Future<Map<String, dynamic>?> authorizeViaServerWeb(
+    String serverUrl,
+  ) async {
+    final base = serverUrl.trim().replaceAll(RegExp(r'/+$'), '');
+    if (base.isEmpty) {
+      throw const ProviderSignInFailure('No se encontró la URL del servidor.');
+    }
+
+    final authUri = Uri.parse(
+      '$base/api/auth/oidc/initiate?redirect=%2Fapp-callback',
+    );
+
+    if (Platform.isAndroid) {
+      await _channel.invokeMethod<void>('clearOidcCallback');
+    } else {
+      final file = _callbackFile();
+      if (await file.exists()) {
+        try {
+          await file.delete();
+        } on FileSystemException {
+          // Ignore stale file removal errors.
+        }
+      }
+    }
+
+    final launched = await launchUrl(
+      authUri,
+      mode: LaunchMode.externalApplication,
+    );
+    if (!launched) {
+      throw const ProviderSignInFailure('No se pudo abrir el navegador externo.');
+    }
+
+    final deadline = DateTime.now().add(_timeout);
+    while (DateTime.now().isBefore(deadline)) {
+      String? raw;
+      if (Platform.isAndroid) {
+        try {
+          raw = await _channel.invokeMethod<String>('takeOidcCallback');
+        } catch (_) {
+          raw = null;
+        }
+      } else {
+        final file = _callbackFile();
+        if (await file.exists()) {
+          try {
+            raw = (await file.readAsString()).trim();
+            await file.delete();
+          } on FileSystemException {
+            raw = null;
+          }
+        }
+      }
+
+      if (raw != null && raw.isNotEmpty) {
+        final callback = Uri.tryParse(raw.trim());
+        if (callback == null) {
+          throw const ProviderSignInFailure('Respuesta de inicio de sesión inválida.');
+        }
+        final error = callback.queryParameters['error'];
+        if (error != null && error.isNotEmpty) {
+          if (error == 'access_denied') return null;
+          final desc = callback.queryParameters['error_description']?.trim();
+          throw ProviderSignInFailure(
+            desc != null && desc.isNotEmpty ? desc : error,
+          );
+        }
+        final code = callback.queryParameters['code'];
+        if (code == null || code.isEmpty) return null;
+
+        final dio = Dio(
+          BaseOptions(
+            baseUrl: base,
+            connectTimeout: const Duration(seconds: 15),
+            receiveTimeout: const Duration(seconds: 15),
+          ),
+        );
+        final response = await dio.post<dynamic>(
+          '/api/auth/oidc/exchange',
+          data: {'code': code},
+        );
+        final data = response.data;
+        if (data is Map<String, dynamic> && data['access_token'] is String) {
+          return data;
+        }
+        throw const ProviderSignInFailure(
+          'No se pudo validar el código de inicio de sesión.',
+        );
+      }
+
+      await Future<void>.delayed(_pollInterval);
+    }
+    return null;
+  }
+
   static File _callbackFile() {
     final sep = Platform.pathSeparator;
     final dir = Directory.systemTemp.path;

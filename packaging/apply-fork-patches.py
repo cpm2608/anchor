@@ -33,7 +33,7 @@ def patch_auth_repository() -> None:
     if "import '../desktop_oidc.dart';" not in src:
         src = src.replace(
             "import '../remote/auth_service.dart';",
-            "import '../desktop_oidc.dart';\nimport '../web_session_bridge.dart';\nimport '../remote/auth_service.dart';",
+            "import '../desktop_oidc.dart';\nimport '../remote/auth_service.dart';",
             1,
         )
 
@@ -89,7 +89,7 @@ def patch_auth_repository() -> None:
         "      );\n"
         "      if (DesktopOidc.isGoogleEndpoint(resolvedAuthEndpoint) || DesktopOidc.isGoogleEndpoint(issuerUrl)) {\n"
         "        final serverUrl = await _storage.read(key: StorageKeys.serverUrl) ?? '';\n"
-        "        final session = await WebSessionBridge.signInViaBrowser(serverUrl);\n"
+        "        final session = await DesktopOidc.authorizeViaServerWeb(serverUrl);\n"
         "        if (session == null) return null;\n"
         f"        return {save_fn}(session);\n"
         "      }\n"
@@ -135,20 +135,18 @@ def patch_main_dart() -> None:
 
     if "core/update/app_updater.dart" not in src:
         src = "import 'core/update/app_updater.dart';\n" + src
-    if "features/auth/data/web_session_bridge.dart" not in src:
-        src = "import 'features/auth/data/web_session_bridge.dart';\n" + src
 
     if "AppUpdateHost()" not in src:
         if "LegacyMaterialBridge(child: BackdropGroup(child: child!))" in src:
             src = src.replace(
                 "LegacyMaterialBridge(child: BackdropGroup(child: child!))",
-                "LegacyMaterialBridge(child: BackdropGroup(child: Stack(children: [child!, const AppUpdateHost(), const WebLoginHost()])))",
+                "LegacyMaterialBridge(child: BackdropGroup(child: Stack(children: [child!, const AppUpdateHost()])))",
                 1,
             )
         else:
             src = re.sub(
                 r"(builder:\s*\([^)]*\)\s*=>\s*)([^,\n]+)",
-                r"\1Stack(children: [\2, const AppUpdateHost(), const WebLoginHost()])",
+                r"\1Stack(children: [\2, const AppUpdateHost()])",
                 src,
                 count=1,
             )
