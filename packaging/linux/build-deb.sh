@@ -4,7 +4,10 @@ set -euo pipefail
 VERSION="${1:?Usage: build-deb.sh <version>}"
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 BUNDLE_DIR="$ROOT_DIR/mobile/build/linux/x64/release/bundle"
-ICON_PATH="$ROOT_DIR/mobile/assets/icons/splash_logo.png"
+ICON_PATH="$ROOT_DIR/web/public/icons/anchor_icon.png"
+if [ ! -f "$ICON_PATH" ]; then
+  ICON_PATH="$ROOT_DIR/mobile/assets/icons/splash_logo.png"
+fi
 DESKTOP_PATH="$ROOT_DIR/packaging/linux/anchor.desktop"
 OUT_DIR="$ROOT_DIR/dist"
 
@@ -29,8 +32,9 @@ cp -a "$BUNDLE_DIR/." "$PKG_DIR/opt/anchor/"
 chmod +x "$PKG_DIR/opt/anchor/anchor"
 ln -s /opt/anchor/anchor "$PKG_DIR/usr/bin/anchor"
 
-cp "$DESKTOP_PATH" "$PKG_DIR/usr/share/applications/anchor.desktop"
-cp "$ICON_PATH" "$PKG_DIR/usr/share/icons/hicolor/512x512/apps/anchor.png"
+cp "$DESKTOP_PATH" "$PKG_DIR/usr/share/applications/com.zhfahim.anchor.desktop"
+cp "$ICON_PATH" "$PKG_DIR/usr/share/icons/hicolor/512x512/apps/com.zhfahim.anchor.png"
+ln -s com.zhfahim.anchor.png "$PKG_DIR/usr/share/icons/hicolor/512x512/apps/anchor.png"
 
 INSTALLED_SIZE="$(du -sk "$PKG_DIR" | awk '{print $1}')"
 

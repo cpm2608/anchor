@@ -2,10 +2,10 @@
 Type=Application
 Name=Anchor
 GenericName=Notes
-Comment=Offline-first, self-hosted note-taking app
+Comment=Aplicación de notas offline-first y autohospedada
 Exec=/usr/bin/anchor %U
-Icon=anchor
+Icon=com.zhfahim.anchor
 Terminal=false
 Categories=Office;Utility;TextEditor;
 MimeType=x-scheme-handler/anchor;
-StartupWMClass=anchor
+StartupWMClass=com.zhfahim.anchor
