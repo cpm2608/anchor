@@ -104,11 +104,6 @@ class AppUpdater {
     }
 
     if (Platform.isLinux) {
-      if (_isFlatpak()) {
-        for (final a in assets) {
-          if (endsWith(a, '.flatpak')) return a;
-        }
-      }
       final preferRpm = _isRpmDistro();
       final primary = preferRpm ? '.rpm' : '.deb';
       final fallback = preferRpm ? '.deb' : '.rpm';
@@ -122,15 +117,6 @@ class AppUpdater {
     }
 
     return null;
-  }
-
-  static bool _isFlatpak() {
-    if (Platform.environment.containsKey('FLATPAK_ID')) return true;
-    try {
-      return File('/.flatpak-info').existsSync();
-    } catch (_) {
-      return false;
-    }
   }
 
   static bool _isRpmDistro() {
@@ -233,27 +219,6 @@ class AppUpdater {
     }
 
     if (Platform.isLinux) {
-      if (target.path.toLowerCase().endsWith('.flatpak')) {
-        try {
-          final result = await Process.run(
-            'flatpak-spawn',
-            ['--host', 'flatpak', 'install', '--user', '-y', '--reinstall', target.path],
-          );
-          if (result.exitCode != 0) {
-            await Process.start(
-              'flatpak-spawn',
-              ['--host', 'xdg-open', target.path],
-              mode: ProcessStartMode.detached,
-            );
-          }
-        } catch (_) {
-          await launchUrl(
-            Uri.file(target.path),
-            mode: LaunchMode.externalApplication,
-          );
-        }
-        return;
-      }
       final isRpm = target.path.toLowerCase().endsWith('.rpm');
       try {
         final cmd = isRpm ? 'dnf' : 'apt';
