@@ -4,6 +4,7 @@
 > - **Windows (x64):** instalador `.exe` (Inno Setup)
 > - **Linux — Ubuntu / Debian:** paquete `.deb`
 > - **Linux — Fedora:** paquete `.rpm`
+> - **Linux — Universal:** paquete `.flatpak`
 > - **Android:** paquete `.apk`
 >
 > Los instaladores se publican automáticamente en la sección de [Releases](https://github.com/cpm2608/anchor/releases) para cada nueva versión del repositorio original.
